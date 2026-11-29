@@ -1,0 +1,13 @@
+#Compiled programs
+kvstore
+kvstore.exe
+index_test
+index_test.exe
+*.o
+
+#The database file is created when the program runs; don't commit it
+data.db
+
+#Editor folders
+.vscode/
+.idea/

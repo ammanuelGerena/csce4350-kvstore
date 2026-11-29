@@ -1,0 +1,20 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+    build-and-test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Lint (clang-format)
+              run: clang-format --dry-run --Werror src/*.cpp src/*.h tests/*.cpp
+
+            - name: Build
+              run: g++ -std=c++17 -Wall -Wextra -o kvstore src/*.cpp
+
+            - name: Run unit tests
+              run: |
+                g++ -std=c++17 -Wall -Wextra -o index_test tests/index_test.cpp src/index.cpp
+                ./index_test
