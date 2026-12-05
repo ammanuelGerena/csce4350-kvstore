@@ -28,6 +28,9 @@ class Index {
   // looks up the key
   bool Get(const string& key, string& value) const;
 
+  // removes a key
+  bool Remove(const string& key);
+
  private:
   vector<Entry> entries_;
 };

@@ -60,6 +60,23 @@ void getCommand(Index& index, string rest) {
   }
 }
 
+void delCommand(Index& index, string rest) {
+  if (index.Remove(rest)) {
+    appendToLog("DEL " + rest);
+    cout << "1" << endl;
+  } else {
+    cout << "0" << endl;
+  }
+}
+
+void existsCommand(Index& index, string rest) {
+  if (index.Find(rest) != -1) {
+    cout << "1" << endl;
+  } else {
+    cout << "0" << endl;
+  }
+}
+
 // read data.db
 void replayLog(Index& index) {
   vector<string> lines = readLog();
@@ -73,6 +90,8 @@ void replayLog(Index& index) {
       if (split != -1) {
         index.Set(rest.substr(0, split), rest.substr(split + 1));
       }
+    } else if (command == "DEL") {
+      index.Remove(rest);
     }
   }
 }
@@ -99,6 +118,10 @@ int main() {
       getCommand(index, rest);
     } else if (command == "EXIT") {
       break;
+    } else if (command == "DEL") {
+      delCommand(index, rest);
+    } else if (command == "EXISTS") {
+      existsCommand(index, rest);
     } else {
       cout << "ERR unknown command" << endl;
     }

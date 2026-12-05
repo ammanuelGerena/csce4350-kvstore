@@ -35,3 +35,12 @@ bool Index::Get(const string& key, string& value) const {
   value = entries_[position].value;
   return true;
 }
+
+bool Index::Remove(const string& key) {
+  int position = Find(key);
+  if (position == -1) {
+    return false;
+  }
+  entries_.erase(entries_.begin() + position);
+  return true;
+}
