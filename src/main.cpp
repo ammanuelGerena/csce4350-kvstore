@@ -1,86 +1,86 @@
-//main.cpp
+// main.cpp
 
-//Coded by Ammanuel Gerena
-// A command line interface.  Reading from STDIN, Writing from STDOUT
+// Coded by Ammanuel Gerena
+//  A command line interface.  Reading from STDIN, Writing from STDOUT
 
-#include <string>
-#include <iostream>
-#include <sstream>
 #include <algorithm>
 #include <cctype>
+#include <iostream>
+#include <sstream>
+#include <string>
 
 #include "index.h"
 
 using namespace std;
 
-//converts the string to all upperCase
-string upperCase(string text){
-    for(int i=0; i<text.size(); i++){
-        text[i]=static_cast<char>(toupper(static_cast<unsigned char>(text[i])));
-        }
-        return text;
+// converts the string to all upperCase
+string upperCase(string text) {
+  for (int i = 0; i < text.size(); i++) {
+    text[i] = static_cast<char>(toupper(static_cast<unsigned char>(text[i])));
+  }
+  return text;
 }
 
-//splits a line at its first space
-void readCommand(string line, string& command, string&rest){
-    command=line;
-    rest="";
+// splits a line at its first space
+void readCommand(string line, string& command, string& rest) {
+  command = line;
+  rest = "";
 
-    int space=line.find(' ');
+  int space = line.find(' ');
 
-    if(space!=-1){
-        command=line.substr(0, space);
-        rest=line.substr(space+1);
-    }
-    command=upperCase(command);
+  if (space != -1) {
+    command = line.substr(0, space);
+    rest = line.substr(space + 1);
+  }
+  command = upperCase(command);
 }
 
-//SET command (stores a value and prints OK)
-void setCommand(Index& index, string rest){
-    int split=rest.find(' ');
-    if(split==-1){
-        cout << "ERR usage: SET <key> <value>" <<endl;
-        return;
-    }
-    string key=rest.substr(0, split);
-    string value=rest.substr(split+1);
-    index.Set(key, value);
-    cout << "OK" <<endl;
+// SET command (stores a value and prints OK)
+void setCommand(Index& index, string rest) {
+  int split = rest.find(' ');
+  if (split == -1) {
+    cout << "ERR usage: SET <key> <value>" << endl;
+    return;
+  }
+  string key = rest.substr(0, split);
+  string value = rest.substr(split + 1);
+  index.Set(key, value);
+  cout << "OK" << endl;
 }
 
-//GET command (prints the value, or an empty line)
-void getCommand(Index& index, string rest){
-    string value;
-    if(index.Get(rest, value)){
-        cout << value << endl;
-    }else{
-        cout << endl;
-    }
+// GET command (prints the value, or an empty line)
+void getCommand(Index& index, string rest) {
+  string value;
+  if (index.Get(rest, value)) {
+    cout << value << endl;
+  } else {
+    cout << endl;
+  }
 }
 
-int main(){
-    Index index;
-    string line;
+int main() {
+  Index index;
+  string line;
 
-    //reads a line at a time until we exit
-    while(getline(cin, line)){
-        string command;
-        string rest;
-        readCommand(line, command, rest);
+  // reads a line at a time until we exit
+  while (getline(cin, line)) {
+    string command;
+    string rest;
+    readCommand(line, command, rest);
 
-        if(command ==""){
-            continue;
-        }
-
-        if(command=="SET"){
-            setCommand(index, rest);
-        }else if(command=="GET"){
-            getCommand(index, rest);
-        }else if(command=="EXIT"){
-            break;
-        }else{
-            cout << "ERR unknown command" << endl;
-        }
+    if (command == "") {
+      continue;
     }
-    return 0;
+
+    if (command == "SET") {
+      setCommand(index, rest);
+    } else if (command == "GET") {
+      getCommand(index, rest);
+    } else if (command == "EXIT") {
+      break;
+    } else {
+      cout << "ERR unknown command" << endl;
+    }
+  }
+  return 0;
 }
