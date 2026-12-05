@@ -10,6 +10,7 @@
 #include <string>
 
 #include "index.h"
+#include "storage.h"
 
 using namespace std;
 
@@ -45,6 +46,7 @@ void setCommand(Index& index, string rest) {
   string key = rest.substr(0, split);
   string value = rest.substr(split + 1);
   index.Set(key, value);
+  appendToLog("SET " + key + " " + value);
   cout << "OK" << endl;
 }
 
@@ -58,9 +60,28 @@ void getCommand(Index& index, string rest) {
   }
 }
 
+// read data.db
+void replayLog(Index& index) {
+  vector<string> lines = readLog();
+  for (int i = 0; i < lines.size(); i++) {
+    string command;
+    string rest;
+    readCommand(lines[i], command, rest);
+
+    if (command == "SET") {
+      int split = rest.find(' ');
+      if (split != -1) {
+        index.Set(rest.substr(0, split), rest.substr(split + 1));
+      }
+    }
+  }
+}
+
 int main() {
   Index index;
   string line;
+
+  replayLog(index);
 
   // reads a line at a time until we exit
   while (getline(cin, line)) {
