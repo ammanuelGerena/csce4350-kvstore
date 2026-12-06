@@ -15,6 +15,19 @@
 
 using namespace std;
 
+// transaction state
+bool inTransaction = false;
+vector<string> pending;
+
+// save a change to data.db
+void logChange(string line) {
+  if (inTransaction) {
+    pending.push_back(line);
+  } else {
+    appendToLog(line);
+  }
+}
+
 // converts the string to all upperCase
 string upperCase(string text) {
   for (int i = 0; i < text.size(); i++) {
@@ -47,7 +60,7 @@ void setCommand(Index& index, string rest) {
   string key = rest.substr(0, split);
   string value = rest.substr(split + 1);
   index.Set(key, value);
-  appendToLog("SET " + key + " " + value);
+  logChange("SET " + key + " " + value);
   cout << "OK" << endl;
 }
 
@@ -63,7 +76,7 @@ void getCommand(Index& index, string rest) {
 
 void delCommand(Index& index, string rest) {
   if (index.Remove(rest)) {
-    appendToLog("DEL " + rest);
+    logChange("DEL " + rest);
     cout << "1" << endl;
   } else {
     cout << "0" << endl;
@@ -125,7 +138,7 @@ void msetCommand(Index& index, string rest) {
   }
   for (int i = 0; i < words.size(); i = i + 2) {
     index.Set(words[i], words[i + 1]);
-    appendToLog("SET " + words[i] + " " + words[i + 1]);
+    logChange("SET " + words[i] + " " + words[i + 1]);
   }
   cout << "OK" << endl;
 }
@@ -166,14 +179,14 @@ void changeCommand(Index& index, string key, int amount) {
   number = number + amount;
   string newValue = to_string(number);
   index.Set(key, newValue);
-  appendToLog("SET " + key + " " + newValue);
+  logChange("SET " + key + " " + newValue);
   cout << newValue << endl;
 }
 
 // FLUSHDB
 void flushCommand(Index& index) {
   index.Clear();
-  appendToLog("FLUSHDB");
+  logChange("FLUSHDB");
   cout << "OK" << endl;
 }
 
@@ -198,7 +211,7 @@ void expireCommand(Index& index, string rest) {
   // save the exact time
   long long when = now() + stoll(words[1]) * 1000;
   index.SetExpireTime(words[0], when);
-  appendToLog("EXPIREAT " + words[0] + " " + to_string(when));
+  logChange("EXPIREAT " + words[0] + " " + to_string(when));
   cout << "1" << endl;
 }
 
@@ -272,6 +285,46 @@ void replayLog(Index& index) {
   index.RemoveExpired(now());
 }
 
+// BEGIN command
+void beginCommand() {
+  if (inTransaction) {
+    cout << "ERR already in a transaction" << endl;
+    return;
+  }
+  inTransaction = true;
+  pending.clear();
+  cout << "OK" << endl;
+}
+
+// COMMIT Command
+void commitCommand() {
+  if (!inTransaction) {
+    cout << "ERR no transaction in progress" << endl;
+    return;
+  }
+  for (int i = 0; i < pending.size(); i++) {
+    appendToLog(pending[i]);
+  }
+  pending.clear();
+  inTransaction = false;
+  cout << "OK" << endl;
+}
+
+// ABORT command
+void abortCommand(Index& index) {
+  if (!inTransaction) {
+    cout << "ERR no transaction in progress" << endl;
+    return;
+  }
+  pending.clear();
+  inTransaction = false;
+
+  // rebuild the index
+  index.Clear();
+  replayLog(index);
+  cout << "OK" << endl;
+}
+
 int main() {
   Index index;
   string line;
@@ -315,6 +368,12 @@ int main() {
       ttlCommand(index, rest);
     } else if (command == "RANGE") {
       rangeCommand(index, rest);
+    } else if (command == "BEGIN") {
+      beginCommand();
+    } else if (command == "COMMIT") {
+      commitCommand();
+    } else if (command == "ABORT") {
+      abortCommand(index);
     } else {
       cout << "ERR unknown command" << endl;
     }
