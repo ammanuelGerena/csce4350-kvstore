@@ -370,6 +370,102 @@ void hgetallCommand(Index& index, string rest) {
   }
 }
 
+// list sotred as one key named L|key
+vector<string> loadList(Index& index, string key) {
+  vector<string> items;
+  string text;
+  if (!index.Get("L|" + key, text)) {
+    return items;
+  }
+  string item = "";
+  for (int i = 0; i < text.size(); i++) {
+    if (text[i] == '\t') {
+      items.push_back(item);
+      item = "";
+    } else {
+      item = item + text[i];
+    }
+  }
+  items.push_back(item);
+  return items;
+}
+
+// saves the list back
+void saveList(Index& index, string key, vector<string> items) {
+  string name = "L|" + key;
+  if (items.size() == 0) {
+    index.Remove(name);
+    logChange("DEL " + name);
+    return;
+  }
+  string text = items[0];
+  for (int i = 1; i < items.size(); i++) {
+    text = text + "\t" + items[i];
+  }
+  index.Set(name, text);
+  logChange("SET " + name + " " + text);
+}
+
+// LPUSH and RPUSH
+void pushCommand(Index& index, string rest, bool atFront) {
+  int split = rest.find(' ');
+  if (split == -1) {
+    cout << "ERR usage: LPUSH/RPUSH <key> <item>" << endl;
+    return;
+  }
+  string key = rest.substr(0, split);
+  string item = rest.substr(split + 1);
+  vector<string> items = loadList(index, key);
+  if (atFront) {
+    items.insert(items.begin(), item);
+  } else {
+    items.push_back(item);
+  }
+  saveList(index, key, items);
+  cout << items.size() << endl;
+}
+
+// LRANGE command
+void lrangeCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() != 3 || !isNumber(words[1]) || !isNumber(words[2])) {
+    cout << "ERR usage: LRANGE <key> <start> <stop>" << endl;
+    return;
+  }
+  vector<string> items = loadList(index, words[0]);
+  int size = items.size();
+  int start = stoi(words[1]);
+  int stop = stoi(words[2]);
+  if (start < 0) {
+    start = start + size;
+  }
+  if (stop < 0) {
+    stop = stop + size;
+  }
+  if (start < 0) {
+    start = 0;
+  }
+  if (stop >= size) {
+    stop = size - 1;
+  }
+  for (int i = start; i <= stop; i++) {
+    cout << items[i] << endl;
+  }
+}
+
+// LPOP command
+void lpopCommand(Index& index, string rest) {
+  vector<string> items = loadList(index, rest);
+  if (items.size() == 0) {
+    cout << endl;
+    return;
+  }
+  string first = items[0];
+  items.erase(items.begin());
+  saveList(index, rest, items);
+  cout << first << endl;
+}
+
 int main() {
   Index index;
   string line;
@@ -425,6 +521,14 @@ int main() {
       hgetCommand(index, rest);
     } else if (command == "HGETALL") {
       hgetallCommand(index, rest);
+    } else if (command == "LPUSH") {
+      pushCommand(index, rest, true);
+    } else if (command == "RPUSH") {
+      pushCommand(index, rest, false);
+    } else if (command == "LRANGE") {
+      lrangeCommand(index, rest);
+    } else if (command == "LPOP") {
+      lpopCommand(index, rest);
     } else {
       cout << "ERR unknown command" << endl;
     }
