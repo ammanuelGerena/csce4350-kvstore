@@ -325,6 +325,51 @@ void abortCommand(Index& index) {
   cout << "OK" << endl;
 }
 
+// HSET command
+void hsetCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() < 3) {
+    cout << "ERR usage: HSET <key> <field> <value>" << endl;
+    return;
+  }
+
+  int start = rest.find(words[1]) + words[1].size() + 1;
+  string value = rest.substr(start);
+  string name = "H|" + words[0] + "|" + words[1];
+  index.Set(name, value);
+  logChange("SET " + name + " " + value);
+  cout << "OK" << endl;
+}
+
+// HGET command
+void hgetCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() != 2) {
+    cout << "ERR usage: HGET <key> <field>" << endl;
+    return;
+  }
+
+  string value;
+  if (index.Get("H|" + words[0] + "|" + words[1], value)) {
+    cout << value << endl;
+  } else {
+    cout << endl;
+  }
+}
+
+// HGETALL Command
+void hgetallCommand(Index& index, string rest) {
+  string prefix = "H|" + rest + "|";
+  vector<string> keys = index.Keys();
+  for (int i = 0; i < keys.size(); i++) {
+    if (keys[i].substr(0, prefix.size()) == prefix) {
+      string value;
+      index.Get(keys[i], value);
+      cout << keys[i].substr(prefix.size()) << " " << value << endl;
+    }
+  }
+}
+
 int main() {
   Index index;
   string line;
@@ -374,6 +419,12 @@ int main() {
       commitCommand();
     } else if (command == "ABORT") {
       abortCommand(index);
+    } else if (command == "HSET") {
+      hsetCommand(index, rest);
+    } else if (command == "HGET") {
+      hgetCommand(index, rest);
+    } else if (command == "HGETALL") {
+      hgetallCommand(index, rest);
     } else {
       cout << "ERR unknown command" << endl;
     }
