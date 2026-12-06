@@ -15,6 +15,9 @@ using namespace std;
 struct Entry {
   string key;
   string value;
+
+  // time the key expires
+  long long expiresAt = 0;
 };
 
 class Index {
@@ -33,6 +36,17 @@ class Index {
 
   // removes every key
   void Clear();
+
+  // sets the time a key expires
+  bool SetExpireTime(const string& key, long long timeChosen);
+
+  // returns the time a key expires
+  long long GetExpireTime(const string& key) const;
+
+  void RemoveExpired(long long now);
+
+  // list every key
+  vector<string> Keys() const;
 
  private:
   vector<Entry> entries_;

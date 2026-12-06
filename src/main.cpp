@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -176,6 +177,74 @@ void flushCommand(Index& index) {
   cout << "OK" << endl;
 }
 
+long long now() {
+  return chrono::duration_cast<chrono::milliseconds>(
+             chrono::system_clock::now().time_since_epoch())
+      .count();
+}
+
+// EXPIRE Command
+void expireCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() != 2 || !isNumber(words[1])) {
+    cout << "ERR usage: EXPIRE <key> <seconds>" << endl;
+    return;
+  }
+  if (index.Find(words[0]) == -1) {
+    cout << "0" << endl;
+    return;
+  }
+
+  // save the exact time
+  long long when = now() + stoll(words[1]) * 1000;
+  index.SetExpireTime(words[0], when);
+  appendToLog("EXPIREAT " + words[0] + " " + to_string(when));
+  cout << "1" << endl;
+}
+
+// TTL Command
+void ttlCommand(Index& index, string rest) {
+  if (index.Find(rest) == -1) {
+    cout << "-2" << endl;
+    return;
+  }
+  long long expiresAt = index.GetExpireTime(rest);
+  if (expiresAt == 0) {
+    cout << "-1" << endl;
+    return;
+  }
+  long long left = expiresAt - now();
+  cout << (left + 999) / 1000 << endl;
+}
+
+// RANGE command
+void rangeCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() != 2) {
+    cout << "ERR usage: RANGE <start> <end>" << endl;
+    return;
+  }
+  string start = words[0];
+  string end = words[1];
+  if (start == "\"\"") {
+    start = "";
+  }
+  if (end == "\"\"") {
+    end = "";
+  }
+
+  vector<string> keys = index.Keys();
+  sort(keys.begin(), keys.end());
+  for (int i = 0; i < keys.size(); i++) {
+    bool afterStart = (start == "" || keys[i] >= start);
+    bool beforeEnd = (end == "" || keys[i] <= end);
+    if (afterStart && beforeEnd) {
+      cout << keys[i] << endl;
+    }
+  }
+  cout << "END" << endl;
+}
+
 // read data.db
 void replayLog(Index& index) {
   vector<string> lines = readLog();
@@ -193,8 +262,14 @@ void replayLog(Index& index) {
       index.Remove(rest);
     } else if (command == "FLUSHDB") {
       index.Clear();
+    } else if (command == "EXPIREAT") {
+      vector<string> words = splitWords(rest);
+      if (words.size() == 2 && isNumber(words[1])) {
+        index.SetExpireTime(words[0], stoll(words[1]));
+      }
     }
   }
+  index.RemoveExpired(now());
 }
 
 int main() {
@@ -208,6 +283,7 @@ int main() {
     string command;
     string rest;
     readCommand(line, command, rest);
+    index.RemoveExpired(now());
 
     if (command == "") {
       continue;
@@ -233,6 +309,12 @@ int main() {
       changeCommand(index, rest, -1);
     } else if (command == "FLUSHDB") {
       flushCommand(index);
+    } else if (command == "EXPIRE") {
+      expireCommand(index, rest);
+    } else if (command == "TTL") {
+      ttlCommand(index, rest);
+    } else if (command == "RANGE") {
+      rangeCommand(index, rest);
     } else {
       cout << "ERR unknown command" << endl;
     }
