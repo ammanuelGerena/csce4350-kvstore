@@ -31,6 +31,9 @@ class Index {
   // removes a key
   bool Remove(const string& key);
 
+  // removes every key
+  void Clear();
+
  private:
   vector<Entry> entries_;
 };

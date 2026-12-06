@@ -44,3 +44,5 @@ bool Index::Remove(const string& key) {
   entries_.erase(entries_.begin() + position);
   return true;
 }
+
+void Index::Clear() { entries_.clear(); }

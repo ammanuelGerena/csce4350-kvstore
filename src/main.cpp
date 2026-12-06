@@ -77,6 +77,105 @@ void existsCommand(Index& index, string rest) {
   }
 }
 
+// break a string into words
+vector<string> splitWords(string text) {
+  vector<string> words;
+  string word = "";
+
+  for (int i = 0; i < text.size(); i++) {
+    if (text[i] == ' ') {
+      if (word != "") {
+        words.push_back(word);
+        word = "";
+      }
+    } else {
+      word = word + text[i];
+    }
+  }
+  if (word != "") {
+    words.push_back(word);
+  }
+  return words;
+}
+
+// checks if the text is a number
+bool isNumber(string text) {
+  int start = 0;
+  if (text.size() > 0 && text[0] == '-') {
+    start = 1;
+  }
+  if (start == text.size()) {
+    return false;
+  }
+  for (int i = start; i < text.size(); i++) {
+    if (text[i] < '0' || text[i] > '9') {
+      return false;
+    }
+  }
+  return true;
+}
+
+// MSET Command
+void msetCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() == 0 || words.size() % 2 != 0) {
+    cout << "ERR usage: MSET <key> <value> [<key <value>...]" << endl;
+    return;
+  }
+  for (int i = 0; i < words.size(); i = i + 2) {
+    index.Set(words[i], words[i + 1]);
+    appendToLog("SET " + words[i] + " " + words[i + 1]);
+  }
+  cout << "OK" << endl;
+}
+
+// MGET command
+void mgetCommand(Index& index, string rest) {
+  vector<string> words = splitWords(rest);
+  if (words.size() == 0) {
+    cout << "ERR usage: MGET <key> [<key. ...]" << endl;
+    return;
+  }
+
+  for (int i = 0; i < words.size(); i++) {
+    string value;
+    if (index.Get(words[i], value)) {
+      cout << value << endl;
+    } else {
+      cout << endl;
+    }
+  }
+}
+
+// INCR and DECR
+void changeCommand(Index& index, string key, int amount) {
+  if (key == "") {
+    cout << "ERR usage: INCR/DECR <key>" << endl;
+    return;
+  }
+  long long number = 0;
+  string value;
+  if (index.Get(key, value)) {
+    if (!isNumber(value)) {
+      cout << "Err value is not an integer" << endl;
+      return;
+    }
+    number = stoll(value);
+  }
+  number = number + amount;
+  string newValue = to_string(number);
+  index.Set(key, newValue);
+  appendToLog("SET " + key + " " + newValue);
+  cout << newValue << endl;
+}
+
+// FLUSHDB
+void flushCommand(Index& index) {
+  index.Clear();
+  appendToLog("FLUSHDB");
+  cout << "OK" << endl;
+}
+
 // read data.db
 void replayLog(Index& index) {
   vector<string> lines = readLog();
@@ -92,6 +191,8 @@ void replayLog(Index& index) {
       }
     } else if (command == "DEL") {
       index.Remove(rest);
+    } else if (command == "FLUSHDB") {
+      index.Clear();
     }
   }
 }
@@ -122,6 +223,16 @@ int main() {
       delCommand(index, rest);
     } else if (command == "EXISTS") {
       existsCommand(index, rest);
+    } else if (command == "MSET") {
+      msetCommand(index, rest);
+    } else if (command == "MGET") {
+      mgetCommand(index, rest);
+    } else if (command == "INCR") {
+      changeCommand(index, rest, 1);
+    } else if (command == "DECR") {
+      changeCommand(index, rest, -1);
+    } else if (command == "FLUSHDB") {
+      flushCommand(index);
     } else {
       cout << "ERR unknown command" << endl;
     }
